@@ -24,7 +24,9 @@
         <p>Cast your vote and see what developers prefer!</p>
 
         <h2>Which programming language do you prefer?</h2>
-
+        <div class="total-box">
+    Total Votes: <span id="totalVotes">0</span>
+</div>
         <div id="poll"></div>
 
         <div class="footer">
@@ -35,26 +37,57 @@
 
     <script>
         const socket = io();
-
         socket.on("voteUpdate", (votes) => {
 
-            const poll = document.getElementById("poll");
-            poll.innerHTML = "";
+    const poll = document.getElementById("poll");
+    poll.innerHTML = "";
 
-            Object.entries(votes).forEach(([language, count]) => {
+    const totalVotes = Object.values(votes)
+        .reduce((sum, count) => sum + count, 0);
 
-                const button = document.createElement("button");
+    Object.entries(votes).forEach(([language, count]) => {
 
-                button.innerText = `${language} - ${count} votes`;
+        const percentage = totalVotes === 0
+            ? 0
+            : Math.round((count / totalVotes) * 100);
 
-                button.onclick = () => {
-                    socket.emit("vote", language);
-                };
+        const card = document.createElement("div");
+        card.className = "vote-card";
 
-                poll.appendChild(button);
-            });
+        const title = document.createElement("h3");
+        title.textContent = language;
 
-        });
+        const countText = document.createElement("p");
+        countText.textContent = `${count} votes · ${percentage}%`;
+
+        const barBackground = document.createElement("div");
+        barBackground.className = "bar-background";
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.width = percentage + "%";
+
+        barBackground.appendChild(bar);
+
+        const button = document.createElement("button");
+        button.textContent = "Vote for " + language;
+
+        button.onclick = () => {
+            socket.emit("vote", language);
+        };
+
+        card.append(title, countText, barBackground, button);
+        poll.appendChild(card);
+    });
+
+    const total = document.getElementById("totalVotes");
+
+    if (total) {
+        total.textContent = totalVotes;
+    }
+
+});
+
     </script>
 
 </body>
